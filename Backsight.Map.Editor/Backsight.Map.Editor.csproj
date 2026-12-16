@@ -155,6 +155,9 @@
       <Compile Update="Windows\SessionOperationsViewModel.cs">
         <DependentUpon>SessionOperationsWindow.axaml</DependentUpon>
       </Compile>
+      <Compile Update="Windows\GetDistanceViewModel.cs">
+        <DependentUpon>GetDistancePage.axaml</DependentUpon>
+      </Compile>
     </ItemGroup>
 
     <ItemGroup>

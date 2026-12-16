@@ -905,12 +905,11 @@ public partial class MapEditorViewModel : ViewModelBase, IMapEditorViewModel
         Console.WriteLine(nameof(IntersectTwoDirections));
     }
 
-    //[RelayCommand]
-    [RelayCommand(CanExecute = "CommandNotImplemented")]
+    [RelayCommand(CanExecute = nameof(CanStartCommandTool))]
     [RepeatableEdit(EditingActionId.DistIntersect)]
     private void IntersectTwoDistances()
     {
-        Console.WriteLine(nameof(IntersectTwoDistances));
+        StartCommand(new IntersectTwoDistancesTool(this));
     }
     //[RelayCommand]
     [RelayCommand(CanExecute = "CommandNotImplemented")]

@@ -1,0 +1,59 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:me="clr-namespace:Backsight.Map.Editor.Windows" 
+             xmlns:models="clr-namespace:Backsight.Map.Editor.Models"
+             xmlns:conv="clr-namespace:Backsight.Map.Editor.Converters"
+             x:DataType="me:GetDistanceViewModel"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="200"
+             x:Class="Backsight.Map.Editor.Windows.GetDistancePage">
+
+    <UserControl.Resources>
+        <conv:EnumToBooleanConverter x:Key="EnumToBooleanConverter"/>
+        <SolidColorBrush x:Key="FromPointMarkerBrush" Color="Blue" />
+        <SolidColorBrush x:Key="DistanceMarkerBrush" Color="Aqua" />
+    </UserControl.Resources>
+    
+    <Grid RowDefinitions="Auto Auto" ColumnDefinitions="Auto Auto" RowSpacing="20" ColumnSpacing="20" Margin="20">
+        <GroupBox Grid.Row="0" Grid.Column="0" Header="Distance" Padding="20">
+            <Grid RowDefinitions="Auto Auto" ColumnDefinitions="Auto 100" RowSpacing="10" ColumnSpacing="10">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="From point" VerticalAlignment="Center" />
+                <TextBox Grid.Row="0" Grid.Column="1"
+                         x:Name="FromPointField"
+                         IsReadOnly="True"
+                         TabIndex="0">
+                    <TextBox.InnerLeftContent>
+                        <MultiBinding Converter="{x:Static conv:PickFieldContentConverter.Instance}"
+                                      ConverterParameter="{x:Static models:PickTarget.FromPoint}">
+                            <Binding Path="ActivePickTarget" />
+                            <Binding Path="PickingPoint" />
+                            <Binding Path="FromPoint" />
+                            <Binding Source="{StaticResource FromPointMarkerBrush}" />
+                        </MultiBinding>
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+                
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Distance" VerticalAlignment="Center"/>
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Distance}"
+                         x:Name="DistanceField"
+                         TabIndex="1"
+                         VerticalContentAlignment="Center">
+                    <TextBox.InnerLeftContent>
+                        <MultiBinding Converter="{x:Static conv:PickFieldContentConverter.Instance}"
+                                      ConverterParameter="{x:Static models:PickTarget.Distance}">
+                            <Binding Path="ActivePickTarget" />
+                            <Binding Path="PickingPoint" />
+                            <Binding Path="DistancePoint" />
+                            <Binding Source="{StaticResource DistanceMarkerBrush}" />
+                            <Binding Path="Distance" />
+                        </MultiBinding>
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+                
+            </Grid>
+        </GroupBox>
+        <GroupBox Grid.Row="0" Grid.Column="1" Header="Line" MinWidth="200">
+        </GroupBox>
+    </Grid>
+</UserControl>

@@ -12,6 +12,10 @@ public class NumericFormatAttribute : ValidationAttribute
         // chars have been entered). This person tried to get around this, but it's a bit laborious:
         // https://stackoverflow.com/questions/79399611/how-to-only-allow-numbers-while-typing-in-a-numeric-updown
         
+        // Nevertheless, you can still use this tag with a TextBox that is meant to hold a number.
+        // And if it's also tagged with [ObservableProperty] and [NotifyDataErrorInfo], any validation
+        // error will show up.
+        
         if (value is null)
             return ValidationResult.Success;
 

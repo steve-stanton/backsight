@@ -36,6 +36,8 @@ internal abstract partial class WizardViewModel : DialogViewModel
         _tool = tool;
     }
     
+    internal CommandTool Tool => _tool;
+    
     [RelayCommand(CanExecute = nameof(CanGoBack))]
     protected virtual void Back()
     {

@@ -1,0 +1,16 @@
+﻿using System;
+
+namespace Backsight.Map.Editor.Models;
+
+/// <summary>
+/// Request to initiate selection of a map feature.
+/// </summary>
+/// <param name="Target">Identifier for the thing that needs to be selected.</param>
+/// <param name="OnPick">The action to be performed when the selection has been made.</param>
+/// <param name="OnEmptyPick">Optional action to be performed when the user makes an attempt to
+/// select something, but a map feature is not found.</param>
+internal record PickRequest(
+    PickTarget Target,
+    //Avalonia.Media.Color Color,
+    Action<PickRequest> OnPick,
+    Action<PickRequest>? OnEmptyPick = null);
