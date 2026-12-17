@@ -18,6 +18,11 @@ internal partial class GetDistancePage : UserControl
         SetupFocusTracking(viewModel);
     }
 
+    /// <summary>
+    /// Initializes data entry for fields that can be defined by selecting something
+    /// from the map display. 
+    /// </summary>
+    /// <param name="vm"></param>
     private void SetupFocusTracking(GetDistanceViewModel vm)
     {
         AddHandler(InputElement.GotFocusEvent, (sender, e) =>

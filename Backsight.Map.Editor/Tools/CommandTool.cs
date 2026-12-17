@@ -63,7 +63,7 @@ internal abstract class CommandTool : IDisposable
     /// <summary>
     /// Reacts to a situation where the user presses the ESC key, by aborting this command.
     /// </summary>
-    internal virtual void Escape()
+    internal void Escape()
     {
         Abort();
     }

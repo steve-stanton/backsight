@@ -36,12 +36,4 @@ internal class IntersectTwoDistancesViewModel : WizardViewModel
             _ => null
         };
     }
-    
-    /// <summary>
-    /// Escapes picking of a point from the map (giving the user the ability to instead key-in something).
-    /// </summary>
-    internal void EscapePick()
-    {
-        GetCurrentDistancePage()?.EscapePick();
-    }
 }

@@ -27,7 +27,6 @@
                         <MultiBinding Converter="{x:Static conv:PickFieldContentConverter.Instance}"
                                       ConverterParameter="{x:Static models:PickTarget.FromPoint}">
                             <Binding Path="ActivePickTarget" />
-                            <Binding Path="PickingPoint" />
                             <Binding Path="FromPoint" />
                             <Binding Source="{StaticResource FromPointMarkerBrush}" />
                         </MultiBinding>
@@ -43,7 +42,6 @@
                         <MultiBinding Converter="{x:Static conv:PickFieldContentConverter.Instance}"
                                       ConverterParameter="{x:Static models:PickTarget.Distance}">
                             <Binding Path="ActivePickTarget" />
-                            <Binding Path="PickingPoint" />
                             <Binding Path="DistancePoint" />
                             <Binding Source="{StaticResource DistanceMarkerBrush}" />
                             <Binding Path="Distance" />

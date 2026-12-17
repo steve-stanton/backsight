@@ -36,14 +36,8 @@ internal class IntersectTwoDistancesTool : CommandTool
         _dialog.Model.MouseMove(p);
     }
 
-    internal override void Escape()
-    {
-        _dialog.Model.EscapePick();
-    }
-
     internal override void Render(MapCanvas canvas)
     {
-        
         Render(canvas, _dialog.Model.Distance1, SKColors.Blue);
         Render(canvas, _dialog.Model.Distance2, SKColors.Aqua);
     }
