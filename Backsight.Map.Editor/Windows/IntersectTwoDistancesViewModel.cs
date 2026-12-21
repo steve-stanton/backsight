@@ -16,15 +16,15 @@ internal class IntersectTwoDistancesViewModel : WizardViewModel
     internal bool MouseDown(IPosition p)
     {
         var distancePage = GetCurrentDistancePage();
-        if (distancePage is null)
+        if (distancePage?.PickHandler is null)
             return false;
 
-        return distancePage.PickPoint(p);
+        return distancePage.PickHandler.PickPoint(p);
     }
 
     internal void MouseMove(IPosition p)
     {
-        GetCurrentDistancePage()?.MouseMove(p);
+        GetCurrentDistancePage()?.PickHandler?.MouseMove(p);
     }
 
     private GetDistanceViewModel? GetCurrentDistancePage()
