@@ -12,14 +12,12 @@ internal partial class GetDistanceViewModel : PageModel
     /// <summary>
     /// The point feature at the center of the distance circle.
     /// </summary>
-    [ObservableProperty]
-    private PointFeature? _fromPoint;
+    internal PointFeature? FromPoint { get; private set; }
     
     /// <summary>
     /// The point feature on the circumference of the distance circle (null if <see cref="Distance"/> has been defined).
     /// </summary>
-    [ObservableProperty]
-    private PointFeature? _distancePoint;
+    internal PointFeature? DistancePoint { get; private set; }
 
     /// <summary>
     /// The keyed-in distance observation (null if <see cref="DistancePoint"/> has been defined).
@@ -28,50 +26,128 @@ internal partial class GetDistanceViewModel : PageModel
     private string? _distance;
 
     /// <summary>
-    /// The data entry field that currently has focus (and which supports data entry by picking
-    /// something from the map display).
-    /// <remarks>
-    /// Pick targets require code-behind as part of the view class
-    /// (e.g. see <see cref="GetDistancePage.SetupFocusTracking"/>)
-    /// </remarks>
-    /// </summary>
-    [ObservableProperty]
-    private PickTarget? _activePickTarget;
-
-    /// <summary>
     /// The data entry field that currently has focus, and which can be filled in by
     /// picking something from the map.
     /// </summary>
-    private PickRequest? _pickRequest;
+    private IPickRequest? _pickRequest;
 
-    /// <summary>
-    /// The point that the mouse is hovering over while actively picking a point.
-    /// Null if <see cref="_pickRequest"/> is undefined, or the last mouse position
-    /// does not overlap any point."/> 
-    /// </summary>
-    //private PointFeature? _pickingPoint;
-
-    private PointFeature? PickingPoint => _pickRequest?.Result;
+    internal PickHandler? PickHandler { get; private set; }
     
-    internal void StartPick(PickRequest request)
+    private Action<PointFeature?> GetSelectAction(PickTarget target)
     {
+        return target switch
+        {
+            PickTarget.FromPoint => (p) => { FromPoint = p; },
+            PickTarget.Distance => (p) => { DistancePoint = p; },
+            _ => throw new NotSupportedException(target.ToString())
+        };
+    }
+    
+    /// <summary>
+    /// Performs initialization to allow data entry via a selection from the map. 
+    /// </summary>
+    /// <param name="request">The request that identifies the data entry field that
+    /// currently has the input focus.</param>
+    internal void StartPick(IPickRequest request)
+    {
+        PickHandler?.Stop();
+        
+        bool hasText = request.Target == PickTarget.Distance && !String.IsNullOrWhiteSpace(Distance);
+        
+        PickHandler = new PickHandler(
+            _parent.Tool,
+            request,
+            GetSelectedPoint(request.Target),
+            !hasText,
+            GetSelectAction(request.Target));
+
+        
+        // Deactivate any previous pick... but what if you've already picked something and a further pick
+        // has been started by virtue of re-selecting the previous field. We should only clear when
+        // the user actually picks something else.
+        /*
+        if (_pickRequest is not null && _pickRequest.State != PickState.Picked)
+        {
+            _pickRequest.SelectedItem = null;
+            _pickRequest.State = PickState.None;
+        }
+        */
+        StopPick();
+        
+        
+        
         Console.WriteLine("start pick: " + request.Target);
+        
+        // Ensure the map display gets refreshed in a situation where a previously selected point
+        // is being picked again
+        var needRefresh = ClearSelectedPoint(request.Target);
+        
         _pickRequest = request;
-        ActivePickTarget = request.Target;
-        //PickingPoint = null;
-        _parent.Tool.SetCursor(EditingCursors.PickCursor);
+        ActivatePick();
+        
+        if (needRefresh)
+            _parent.Tool.RefreshMapDisplay();
     }
 
-    internal void StopPick()
+    private void ActivatePick()
     {
         if (_pickRequest is not null)
         {
-            Console.WriteLine("stop pick");
-            _pickRequest = null;
-            ActivePickTarget = null;
-            //PickingPoint = null;
-            _parent.Tool.SetCursor(null);
+            _pickRequest.State = PickState.Active;
+            _parent.Tool.SetCursor(EditingCursors.PickCursor);
         }
+    }
+
+    private void DeactivatePick()
+    {
+        if (_pickRequest is not null)
+        {
+            _pickRequest.State = PickState.None;
+            _pickRequest.SelectedItem = null;
+        }
+            
+        _parent.Tool.SetCursor(null);
+    }
+
+    private PointFeature? GetSelectedPoint(PickTarget target)
+    {
+        return target switch
+        {
+            PickTarget.FromPoint => FromPoint,
+            PickTarget.Distance => DistancePoint,
+            _ => null
+        };
+    }
+
+    private bool ClearSelectedPoint(PickTarget target)
+    {
+        var p = GetSelectedPoint(target);
+        if (p is null)
+            return false;
+        
+        if (target == PickTarget.FromPoint)
+            FromPoint = null;
+        else if (target == PickTarget.Distance)
+            DistancePoint = null;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Concludes the pick handling that was initialized via a prior call to <see cref="StartPick"/>.
+    /// </summary>
+    internal void StopPick()
+    {
+        if (_pickRequest is null)
+            return;
+
+        // If a map selection has not been made, but something was previously select, make sure the
+        // pick state reflects that (this ensures that the correct hint gets displayed by the view)
+        if (_pickRequest.State == PickState.Active && GetSelectedPoint(_pickRequest.Target) is not null)
+            _pickRequest.State = PickState.Picked;
+
+        _pickRequest = null;
+        _parent.Tool.SetCursor(null);
     }
 
     internal GetDistanceViewModel(WizardViewModel parent)
@@ -82,16 +158,13 @@ internal partial class GetDistanceViewModel : PageModel
     internal void MouseMove(IPosition p)
     {
         if (_pickRequest is null)
-        {
-            //PickingPoint = null; // in case
             return;
-        }
         
         var pt = QueryPoint(p);
 
-        if (!ReferenceEquals(pt, _pickRequest.Result))
+        if (!ReferenceEquals(pt, _pickRequest.SelectedItem))
         {
-            _pickRequest = _pickRequest with { Result = pt };
+            _pickRequest.SelectedItem = pt;
             _parent.Tool.RefreshMapDisplay();
         }
     }
@@ -102,24 +175,12 @@ internal partial class GetDistanceViewModel : PageModel
         return _parent.Tool.Store.Model.Index.QueryClosest(p, size, SpatialType.Point) as PointFeature;
     }
     
-    // Called when the user does a mouse click on the map (and the action does not relate
-    // to map navigation)
+    // Called when the user does a mouse click on the map (and the action does not relate 0to map navigation)
     internal bool PickPoint(IPosition p)
     {
         if (_pickRequest is null)
             return false;
-
-        if (TrySelect(p))
-            _pickRequest.OnPick(_pickRequest);
         
-        return false;
-    }
-
-    private bool TrySelect(IPosition p)
-    {
-        if (_pickRequest is null)
-            return false;
-
         var pt = QueryPoint(p);
         if (pt is null)
             return false;
@@ -134,22 +195,37 @@ internal partial class GetDistanceViewModel : PageModel
             DistancePoint = pt;
         }
 
+        _pickRequest.SelectedItem = pt;
+        _pickRequest.State = PickState.Picked;
+
         return true;
     }
 
     internal PointFeature? PickingFromPoint => _pickRequest?.Target == PickTarget.FromPoint ? PickingPoint : null;
     internal PointFeature? PickingDistance => _pickRequest?.Target == PickTarget.Distance ? PickingPoint : null;
+    private PointFeature? PickingPoint => _pickRequest?.SelectedItem;
 
     partial void OnDistanceChanged(string? value)
     {
-        Console.WriteLine("distance now: " + value);
-
-        // Refresh the map display if the user previously defined the distance by
-        // picking a point, but has now keyed-in a distance 
-        if (value is not null && DistancePoint is not null)
+        if (String.IsNullOrWhiteSpace(value))
         {
-            DistancePoint = null;
-            _parent.Tool.RefreshMapDisplay();
+            // Ensure the picker gets turned back on
+            if (_pickRequest?.Target == PickTarget.Distance)
+                ActivatePick();
+        }
+        else
+        {
+            // Disable picking (and clear anything previously selected)
+            if (_pickRequest?.Target == PickTarget.Distance) // I expect it should be
+                DeactivatePick();
+            
+            // Refresh the map display if the user previously defined the distance by
+            // picking a point, but has now keyed-in a distance 
+            if (DistancePoint is not null)
+            {
+                DistancePoint = null;
+                _parent.Tool.RefreshMapDisplay();
+            }
         }
     }
 }

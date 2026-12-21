@@ -8,5 +8,6 @@ internal enum PickTarget
 {
     None = 0,
     FromPoint,
-    Distance
+    Distance,
+    Test
 }

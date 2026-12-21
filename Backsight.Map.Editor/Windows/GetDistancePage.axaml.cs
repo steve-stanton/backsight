@@ -1,6 +1,7 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
-using Backsight.Map.Editor.Models;
+using Avalonia.VisualTree;
 
 namespace Backsight.Map.Editor.Windows;
 
@@ -27,23 +28,61 @@ internal partial class GetDistancePage : UserControl
     {
         AddHandler(InputElement.GotFocusEvent, (sender, e) =>
         {
-            if (ReferenceEquals(e.Source, FromPointField))
-                vm.StartPick(new PickRequest(PickTarget.FromPoint, OnPick));
-            else if (ReferenceEquals(e.Source, DistanceField))
-                vm.StartPick(new PickRequest(PickTarget.Distance, OnPick));
-            else
+            if (e.Source is not TextBox tb)
+                return;
+            
+            var po = FindPickObserver(tb.Name);
+
+            if (po is null)
+            {
                 vm.StopPick();
+            }
+            else
+            {
+                // If we haven't previously focused on this field, figure out what
+                // to do whenever the pick completes
+                
+                if (po.OnPicked is null)
+                {
+                    var next = FindControlByTabIndex(this, tb.TabIndex + 1);
+                    
+                    if (next is null)
+                        po.OnPicked = () => { /* do nothing */ };
+                    else
+                        po.OnPicked = () => { next.Focus(); };
+                }
+                
+                vm.StartPick(po);
+            }
         });
     }
 
     /// <summary>
-    /// Action to be performed once the user has selected a point.
+    /// Recursively searches the visual tree for a control with the given TabIndex.
     /// </summary>
-    /// <param name="request">Details for the data entry field.</param>
-    private void OnPick(PickRequest request)
+    private Control? FindControlByTabIndex(Visual root, int tabIndex)
     {
-        // Focusing on a different field will lead to the handler setup via SetupFocusTracking
-        if (request.Target == PickTarget.FromPoint)
-            DistanceField.Focus();
+        if (root is Control ctrl && ctrl.TabIndex == tabIndex)
+            return ctrl;
+
+        foreach (var child in root.GetVisualChildren())
+        {
+            var result = FindControlByTabIndex(child, tabIndex);
+            if (result is not null)
+                return result;
+        }
+
+        return null;
+    }
+    
+    private PickObserver? FindPickObserver(string? fieldName)
+    {
+        if (fieldName is null)
+            return null;
+        
+        if (Resources.TryGetValue(fieldName, out var resource))
+            return resource as PickObserver;
+
+        return null;
     }
 }

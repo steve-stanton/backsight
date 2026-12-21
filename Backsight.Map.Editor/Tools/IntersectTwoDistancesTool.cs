@@ -50,13 +50,12 @@ internal class IntersectTwoDistancesTool : CommandTool
             Style = SKPaintStyle.Fill
         };
         
-        var from = distanceModel.FromPoint ?? distanceModel.PickingFromPoint;
+        var from = distanceModel.PickingFromPoint ?? distanceModel.FromPoint;
         if (from is not null)
             canvas.DrawPoint(from, pointStyle with { Color = SKColors.Blue });
 
-        var distance = distanceModel.DistancePoint ?? distanceModel.PickingDistance;
+        var distance = distanceModel.PickingDistance ?? distanceModel.DistancePoint;
         if (distance is not null)
             canvas.DrawPoint(distance, pointStyle with { Color = SKColors.Aqua });
     }
-    
 }
