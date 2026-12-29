@@ -125,7 +125,7 @@ abstract class AddLabelUI : SimpleCommandUI
         // Draw the text
         var p = PointGeometry.Create(refpos);
         IFont font = (m_Entity==null ? null : m_Entity.Font);
-        var text = new MiscTextGeometry(m_Text, p, font, m_Height, m_Width, (float)m_Rotation);
+        var text = new MiscTextGeometry(m_Text, p, font, Height, Width, (float)m_Rotation);
         style.Render(ActiveMap, text);
 
         // If doing auto-angle stuff, draw an additional line
